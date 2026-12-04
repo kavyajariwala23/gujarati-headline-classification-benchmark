@@ -1,0 +1,49 @@
+# Publish the final research package, not local working copies.
+/dataset/
+/drafts/
+/implementation/*
+!/implementation/part3_2026-10-24/
+/implementation/part3_2026-10-24/*
+!/implementation/part3_2026-10-24/run_baseline_sweep.py
+!/implementation/part3_2026-10-24/run_fasttext_cli.py
+!/implementation/part3_2026-10-24/run_sparse.py
+!/implementation/part3_2026-10-24/fasttext_windows_build.patch
+!/implementation/part3_2026-10-24/fasttext_LICENSE.txt
+/presentation/
+/research/
+/results/
+/CURRENT_STATUS.md
+
+# Final-package root contains historical status and runtime notes.
+/final_2026_11_17/*
+!/final_2026_11_17/implementation/
+!/final_2026_11_17/research/
+
+# Keep code, manifests, compact metrics and text-free predictions.
+/final_2026_11_17/implementation/bundle_extract/
+/final_2026_11_17/implementation/shc_colab_run_bundle.zip
+/final_2026_11_17/implementation/demo_1pct/live_*.json
+/final_2026_11_17/implementation/part1_2026-10-18/README.md
+/final_2026_11_17/implementation/part1_2026-10-18/PART_1_STATUS.md
+/final_2026_11_17/implementation/part1_2026-10-18/research_pivot.md
+
+# Publish the final paper and derived figures, not rendering previews or tools.
+/final_2026_11_17/research/*
+!/final_2026_11_17/research/main.pdf
+!/final_2026_11_17/research/main.tex
+!/final_2026_11_17/research/baseline_validation_curve.pdf
+!/final_2026_11_17/research/four_model_clean_test_curve.pdf
+!/final_2026_11_17/research/four_model_clean_test_curve.png
+!/final_2026_11_17/research/test_summary.json
+!/final_2026_11_17/research/descriptive_analysis.json
+!/final_2026_11_17/research/finalize_manuscript.py
+
+# General local and downloaded artifacts.
+**/__pycache__/
+*.py[cod]
+*.exe
+*.zip
+.env
+.env.*
+.venv/
+venv/

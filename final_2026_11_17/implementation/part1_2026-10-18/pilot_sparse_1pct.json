@@ -1,0 +1,143 @@
+{
+  "status": "validation_only_no_test_access",
+  "model": "tfidf_linearsvc",
+  "seed": 13,
+  "fraction": 0.01,
+  "n_train": 265,
+  "source_train_sha256": "72066eae2578d8c8dd62e138a4930f11222eb283f1f9c8b1fd6803ff79b96d67",
+  "validation_rows": 3203,
+  "evaluation_policy": "clean_eval_v1",
+  "selected_by": "validation_macro_f1",
+  "best": {
+    "ngrams": [
+      1,
+      1
+    ],
+    "C": 10.0,
+    "validation_macro_f1": 0.5543296094725493,
+    "validation_accuracy": 0.5650952232282236,
+    "vocabulary_size": 2408,
+    "train_sparse_nnz": 3730,
+    "validation_sparse_nnz": 21879
+  },
+  "grid": [
+    {
+      "ngrams": [
+        1,
+        1
+      ],
+      "C": 0.1,
+      "validation_macro_f1": 0.47516055599967455,
+      "validation_accuracy": 0.5188885419918826,
+      "vocabulary_size": 2408,
+      "train_sparse_nnz": 3730,
+      "validation_sparse_nnz": 21879
+    },
+    {
+      "ngrams": [
+        1,
+        1
+      ],
+      "C": 1.0,
+      "validation_macro_f1": 0.5416931090809628,
+      "validation_accuracy": 0.5560412113643459,
+      "vocabulary_size": 2408,
+      "train_sparse_nnz": 3730,
+      "validation_sparse_nnz": 21879
+    },
+    {
+      "ngrams": [
+        1,
+        1
+      ],
+      "C": 10.0,
+      "validation_macro_f1": 0.5543296094725493,
+      "validation_accuracy": 0.5650952232282236,
+      "vocabulary_size": 2408,
+      "train_sparse_nnz": 3730,
+      "validation_sparse_nnz": 21879
+    },
+    {
+      "ngrams": [
+        1,
+        2
+      ],
+      "C": 0.1,
+      "validation_macro_f1": 0.4625552362276649,
+      "validation_accuracy": 0.5067124570714955,
+      "vocabulary_size": 5792,
+      "train_sparse_nnz": 7250,
+      "validation_sparse_nnz": 24795
+    },
+    {
+      "ngrams": [
+        1,
+        2
+      ],
+      "C": 1.0,
+      "validation_macro_f1": 0.5234137350337393,
+      "validation_accuracy": 0.5460505775835155,
+      "vocabulary_size": 5792,
+      "train_sparse_nnz": 7250,
+      "validation_sparse_nnz": 24795
+    },
+    {
+      "ngrams": [
+        1,
+        2
+      ],
+      "C": 10.0,
+      "validation_macro_f1": 0.5282964183566327,
+      "validation_accuracy": 0.5457383702778645,
+      "vocabulary_size": 5792,
+      "train_sparse_nnz": 7250,
+      "validation_sparse_nnz": 24795
+    },
+    {
+      "ngrams": [
+        1,
+        3
+      ],
+      "C": 0.1,
+      "validation_macro_f1": 0.43820374568314174,
+      "validation_accuracy": 0.48392132375897595,
+      "vocabulary_size": 9024,
+      "train_sparse_nnz": 10507,
+      "validation_sparse_nnz": 25326
+    },
+    {
+      "ngrams": [
+        1,
+        3
+      ],
+      "C": 1.0,
+      "validation_macro_f1": 0.5081901781484659,
+      "validation_accuracy": 0.5385576022478926,
+      "vocabulary_size": 9024,
+      "train_sparse_nnz": 10507,
+      "validation_sparse_nnz": 25326
+    },
+    {
+      "ngrams": [
+        1,
+        3
+      ],
+      "C": 10.0,
+      "validation_macro_f1": 0.5181585875344588,
+      "validation_accuracy": 0.5410552606931002,
+      "vocabulary_size": 9024,
+      "train_sparse_nnz": 10507,
+      "validation_sparse_nnz": 25326
+    }
+  ],
+  "complexity": {
+    "time": "TF-IDF O(T) expected; one-vs-rest LinearSVC O(I*Z*C) conditional on solver passes",
+    "space": "O(Z+V*C)",
+    "symbols": {
+      "Z": 3730,
+      "V": 2408,
+      "C": 10,
+      "I": "solver-dependent; not measured"
+    }
+  }
+}

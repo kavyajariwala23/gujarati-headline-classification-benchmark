@@ -1,0 +1,656 @@
+{
+  "status": "scheduled_transformer_run_validation_only_no_test_access",
+  "model": "indicbertv2",
+  "repo_id": "ai4bharat/IndicBERTv2-MLM-only",
+  "revision": "8598f13fe52443bc3fc054fcd665944560145b5c",
+  "seed": 2025,
+  "fraction": 0.5,
+  "train_rows": 13236,
+  "clean_validation_rows": 3203,
+  "class_names": [
+    "Astro",
+    "Auto",
+    "Business",
+    "Crime",
+    "Entertainment",
+    "International",
+    "Nation",
+    "Sports",
+    "State",
+    "Technology"
+  ],
+  "max_length": 128,
+  "dynamic_padding": true,
+  "epochs": 3,
+  "micro_batch": 2,
+  "eval_batch": 16,
+  "gradient_accumulation": 8,
+  "effective_batch_size": 16,
+  "learning_rate": 2e-05,
+  "optimizer": "AdamW, FP32",
+  "device": "cuda",
+  "torch_version": "2.11.0+cu130",
+  "loaded_parameters": 278049034,
+  "trainable_parameters": 278049034,
+  "loading_info": {
+    "missing_keys": [
+      "classifier.bias",
+      "classifier.weight"
+    ],
+    "unexpected_keys": [
+      "cls.predictions.bias",
+      "cls.predictions.decoder.bias",
+      "cls.predictions.decoder.weight",
+      "cls.predictions.transform.LayerNorm.bias",
+      "cls.predictions.transform.LayerNorm.weight",
+      "cls.predictions.transform.dense.bias",
+      "cls.predictions.transform.dense.weight",
+      "cls.seq_relationship.bias",
+      "cls.seq_relationship.weight"
+    ],
+    "mismatched_keys": [],
+    "error_msgs": []
+  },
+  "source_sha256": {
+    "train": "72066eae2578d8c8dd62e138a4930f11222eb283f1f9c8b1fd6803ff79b96d67",
+    "validation": "80fdea8ed8aee39ce494af47f80ac30ac2a6297e3ac08e342a1660ad42300a91",
+    "subsets": "2b6ab2216f7d31236fa6df06191760bca02268dece81a249d485ae01dd68379f",
+    "evaluation": "61e119152b7066ba5dc952c127879fdeba1123b1fd2074b169dce190182ea38e"
+  },
+  "complexity": {
+    "training_time": "O(E*N*M*(L^2*h+L*h^2)) for dense BERT layers",
+    "principal_space": "O(P+B*M*(L*h+H*L^2)), plus FP32 AdamW parameter states",
+    "symbols": {
+      "E": 3,
+      "N": 13236,
+      "M": 12,
+      "L": 128,
+      "h": 768,
+      "H": 12,
+      "B": 2,
+      "P": 278049034
+    },
+    "fp32_adamw_parameter_state_lower_bound_bytes": 4448784544
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "mean_training_loss": 0.6706442246703984,
+      "validation": {
+        "macro_f1": 0.9351628826205765,
+        "accuracy": 0.9353730877302529,
+        "per_class": {
+          "Astro": {
+            "precision": 0.988929889298893,
+            "recall": 0.9745454545454545,
+            "f1": 0.9816849816849816,
+            "support": 275
+          },
+          "Auto": {
+            "precision": 0.9385964912280702,
+            "recall": 0.9907407407407407,
+            "f1": 0.9639639639639639,
+            "support": 108
+          },
+          "Business": {
+            "precision": 0.9394812680115274,
+            "recall": 0.8467532467532467,
+            "f1": 0.8907103825136611,
+            "support": 385
+          },
+          "Crime": {
+            "precision": 0.875,
+            "recall": 0.8974358974358975,
+            "f1": 0.8860759493670887,
+            "support": 156
+          },
+          "Entertainment": {
+            "precision": 0.9592391304347826,
+            "recall": 0.9540540540540541,
+            "f1": 0.956639566395664,
+            "support": 370
+          },
+          "International": {
+            "precision": 0.9239766081871345,
+            "recall": 0.9556451612903226,
+            "f1": 0.9395441030723489,
+            "support": 496
+          },
+          "Nation": {
+            "precision": 0.9121813031161473,
+            "recall": 0.8451443569553806,
+            "f1": 0.8773841961852861,
+            "support": 381
+          },
+          "Sports": {
+            "precision": 0.9682539682539683,
+            "recall": 0.973404255319149,
+            "f1": 0.9708222811671088,
+            "support": 188
+          },
+          "State": {
+            "precision": 0.9620253164556962,
+            "recall": 0.9833641404805915,
+            "f1": 0.9725776965265083,
+            "support": 541
+          },
+          "Technology": {
+            "precision": 0.8686567164179104,
+            "recall": 0.9603960396039604,
+            "f1": 0.9122257053291536,
+            "support": 303
+          }
+        },
+        "confusion_matrix": [
+          [
+            268,
+            1,
+            1,
+            0,
+            0,
+            1,
+            2,
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            107,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            326,
+            0,
+            0,
+            14,
+            12,
+            1,
+            1,
+            27
+          ],
+          [
+            0,
+            0,
+            0,
+            140,
+            2,
+            1,
+            6,
+            0,
+            7,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            5,
+            353,
+            0,
+            3,
+            4,
+            2,
+            1
+          ],
+          [
+            1,
+            0,
+            1,
+            2,
+            0,
+            474,
+            6,
+            0,
+            4,
+            8
+          ],
+          [
+            1,
+            1,
+            12,
+            11,
+            8,
+            14,
+            322,
+            0,
+            4,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            183,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            5,
+            1,
+            1,
+            532,
+            0
+          ],
+          [
+            0,
+            0,
+            7,
+            0,
+            0,
+            4,
+            1,
+            0,
+            0,
+            291
+          ]
+        ]
+      }
+    },
+    {
+      "epoch": 2,
+      "mean_training_loss": 0.18858707460603513,
+      "validation": {
+        "macro_f1": 0.9387412800347297,
+        "accuracy": 0.9378707461754605,
+        "per_class": {
+          "Astro": {
+            "precision": 0.9888888888888889,
+            "recall": 0.9709090909090909,
+            "f1": 0.9798165137614678,
+            "support": 275
+          },
+          "Auto": {
+            "precision": 0.9553571428571429,
+            "recall": 0.9907407407407407,
+            "f1": 0.9727272727272727,
+            "support": 108
+          },
+          "Business": {
+            "precision": 0.9173333333333333,
+            "recall": 0.8935064935064935,
+            "f1": 0.9052631578947369,
+            "support": 385
+          },
+          "Crime": {
+            "precision": 0.8910256410256411,
+            "recall": 0.8910256410256411,
+            "f1": 0.8910256410256411,
+            "support": 156
+          },
+          "Entertainment": {
+            "precision": 0.9565217391304348,
+            "recall": 0.9513513513513514,
+            "f1": 0.953929539295393,
+            "support": 370
+          },
+          "International": {
+            "precision": 0.9357429718875502,
+            "recall": 0.9395161290322581,
+            "f1": 0.937625754527163,
+            "support": 496
+          },
+          "Nation": {
+            "precision": 0.8600508905852418,
+            "recall": 0.8871391076115486,
+            "f1": 0.8733850129198968,
+            "support": 381
+          },
+          "Sports": {
+            "precision": 0.9435897435897436,
+            "recall": 0.9787234042553191,
+            "f1": 0.9608355091383811,
+            "support": 188
+          },
+          "State": {
+            "precision": 0.9811676082862524,
+            "recall": 0.9630314232902033,
+            "f1": 0.9720149253731344,
+            "support": 541
+          },
+          "Technology": {
+            "precision": 0.9377049180327869,
+            "recall": 0.9438943894389439,
+            "f1": 0.9407894736842105,
+            "support": 303
+          }
+        },
+        "confusion_matrix": [
+          [
+            267,
+            1,
+            1,
+            0,
+            0,
+            1,
+            4,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            107,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            344,
+            0,
+            0,
+            8,
+            21,
+            1,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            139,
+            2,
+            1,
+            10,
+            0,
+            4,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            3,
+            352,
+            2,
+            4,
+            7,
+            1,
+            0
+          ],
+          [
+            1,
+            0,
+            5,
+            1,
+            2,
+            466,
+            11,
+            0,
+            2,
+            8
+          ],
+          [
+            1,
+            1,
+            12,
+            7,
+            9,
+            7,
+            338,
+            1,
+            2,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            184,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            2,
+            6,
+            0,
+            9,
+            2,
+            1,
+            521,
+            0
+          ],
+          [
+            0,
+            0,
+            10,
+            0,
+            0,
+            3,
+            3,
+            1,
+            0,
+            286
+          ]
+        ]
+      }
+    },
+    {
+      "epoch": 3,
+      "mean_training_loss": 0.12413781921789273,
+      "validation": {
+        "macro_f1": 0.9438591243559138,
+        "accuracy": 0.9434904776771776,
+        "per_class": {
+          "Astro": {
+            "precision": 0.988929889298893,
+            "recall": 0.9745454545454545,
+            "f1": 0.9816849816849816,
+            "support": 275
+          },
+          "Auto": {
+            "precision": 0.9553571428571429,
+            "recall": 0.9907407407407407,
+            "f1": 0.9727272727272727,
+            "support": 108
+          },
+          "Business": {
+            "precision": 0.9190600522193212,
+            "recall": 0.9142857142857143,
+            "f1": 0.9166666666666667,
+            "support": 385
+          },
+          "Crime": {
+            "precision": 0.8974358974358975,
+            "recall": 0.8974358974358975,
+            "f1": 0.8974358974358975,
+            "support": 156
+          },
+          "Entertainment": {
+            "precision": 0.954177897574124,
+            "recall": 0.9567567567567568,
+            "f1": 0.9554655870445344,
+            "support": 370
+          },
+          "International": {
+            "precision": 0.9455645161290323,
+            "recall": 0.9455645161290323,
+            "f1": 0.9455645161290323,
+            "support": 496
+          },
+          "Nation": {
+            "precision": 0.8967391304347826,
+            "recall": 0.8661417322834646,
+            "f1": 0.8811748998664888,
+            "support": 381
+          },
+          "Sports": {
+            "precision": 0.968421052631579,
+            "recall": 0.9787234042553191,
+            "f1": 0.9735449735449735,
+            "support": 188
+          },
+          "State": {
+            "precision": 0.9742173112338858,
+            "recall": 0.977818853974122,
+            "f1": 0.9760147601476015,
+            "support": 541
+          },
+          "Technology": {
+            "precision": 0.9233226837060703,
+            "recall": 0.9537953795379538,
+            "f1": 0.9383116883116883,
+            "support": 303
+          }
+        },
+        "confusion_matrix": [
+          [
+            268,
+            1,
+            2,
+            0,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            107,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            352,
+            0,
+            0,
+            6,
+            12,
+            0,
+            0,
+            12
+          ],
+          [
+            0,
+            0,
+            0,
+            140,
+            3,
+            1,
+            7,
+            0,
+            5,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            3,
+            354,
+            2,
+            4,
+            5,
+            1,
+            0
+          ],
+          [
+            1,
+            0,
+            4,
+            1,
+            1,
+            469,
+            9,
+            0,
+            4,
+            7
+          ],
+          [
+            1,
+            1,
+            14,
+            9,
+            10,
+            8,
+            330,
+            0,
+            3,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            0,
+            184,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            3,
+            0,
+            5,
+            2,
+            1,
+            529,
+            0
+          ],
+          [
+            0,
+            0,
+            9,
+            0,
+            0,
+            3,
+            2,
+            0,
+            0,
+            289
+          ]
+        ]
+      }
+    }
+  ],
+  "best_epoch": 3,
+  "best_validation_macro_f1": 0.9438591243559138,
+  "saved_best_model": true
+}

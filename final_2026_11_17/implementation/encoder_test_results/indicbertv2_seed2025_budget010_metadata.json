@@ -1,0 +1,28 @@
+{
+  "status": "scheduled_encoder_job_validation_only_no_test_access",
+  "schedule_sha256": "0448fb9ab125fb54178ad91052131ec328606b7b2822ffff669a69768c7a16b9",
+  "job": {
+    "model": "indicbertv2",
+    "repo_id": "ai4bharat/IndicBERTv2-MLM-only",
+    "revision": "8598f13fe52443bc3fc054fcd665944560145b5c",
+    "seed": 2025,
+    "fraction": 0.1,
+    "train_rows": 2647,
+    "epochs": 3,
+    "micro_batch": 2,
+    "gradient_accumulation": 8,
+    "effective_batch_size": 16,
+    "batches_per_epoch": 1324,
+    "optimizer_updates_per_epoch": 166,
+    "total_optimizer_updates": 498,
+    "warmup_updates": 50,
+    "example_exposures": 7941,
+    "max_sequence_length": 128,
+    "parameter_count": 278049034
+  },
+  "metrics_sha256": "955fed5636fbc79444a05d81fe544cb651ce454241fd9d8b2d6718fc050600b0",
+  "selected_epoch": 2,
+  "selected_validation_macro_f1": 0.9218174806908028,
+  "checkpoint_directory": "/kaggle/working/shc_jobs_2025/indicbertv2_seed2025_budget010/best_model",
+  "checkpoint_sha256": "bbd6d0f432149a2f1125bbc5a8378f90a0f2dbd9e7e0c8112ae63692b400a414"
+}

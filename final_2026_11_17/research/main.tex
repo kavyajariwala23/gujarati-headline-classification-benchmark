@@ -1,0 +1,481 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,booktabs,tabularx,amsmath,graphicx,hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=blue}
+\title{Label Efficiency and Computational Scaling in Gujarati News Headline Classification}
+\author{Tilaksinh Chauhan \and Kavya Jariwala \and Om Nathani \and Bhargav Panchal\\[3pt]
+\small Department of Computer Science and Engineering, Navrachana University}
+\date{Research manuscript --- 17 November 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Full-data benchmarks do not show how Gujarati headline classifiers respond to
+limited labeled data. We compared TF--IDF with a linear support vector machine,
+supervised fastText, IndicBERT v2, and multilingual BERT on the ten-class
+Gujarati Short Headlines Classification task. Three class-aware nested subset
+orders supplied 1\%, 5\%, 10\%, 25\%, 50\%, and 100\% training budgets.
+An exact cross-split headline audit fixed clean validation and test sets of
+3,203 and 3,134 rows. We froze selection and test rules and verified all 72
+model--budget--seed evaluations from saved predictions and metrics. At 1\%,
+mean clean-test Macro-F1 was 0.569 for TF--IDF plus LinearSVC,
+0.171 for fastText, 0.762 for IndicBERT v2,
+and 0.586 for mBERT. At 100\%, the corresponding means were
+0.906, 0.905, 0.945, and
+0.908. All four systems improved between endpoints, supporting
+the directional label-growth hypothesis descriptively. The predeclared
+one-point lightweight-versus-best-encoder closeness rule was
+not met at any measured budget.
+We report analytical training and storage scaling instead of device-specific
+timing. Findings are confined to this dataset and protocol; three seeds,
+possible pretraining overlap, and remaining near-duplicates limit inference.
+\end{abstract}
+\noindent\textbf{Keywords:} Gujarati NLP; headline classification; label efficiency; learning curves; analytical complexity; data leakage.
+
+\section{Introduction}
+News archives, retrieval systems, and regional-language applications can use topic labels to organize Gujarati headlines. The L3Cube-IndicNews Short Headlines Classification (SHC) dataset supplies a ten-class benchmark and published transformer scores \cite{mirashi2023}. Its reported Gujarati results measure full-split accuracy, but they do not establish learning curves for our four selected systems.
+
+Task-specific labels and computational resources jointly constrain model choice. Sparse TF--IDF features preserve observed words and phrases; a linear SVM learns class boundaries in that space \cite{joachims1998}. Supervised fastText learns compact text representations, while pretrained encoders transfer representations learned from large unlabeled corpora \cite{joulin2017,doddapaneni2023,devlin2019}. Their relative quality cannot be inferred from model size alone. Prior comparisons report task-dependent ranking and label-budget effects \cite{velankar2021,mills2023,pecher2025}.
+
+Our contribution is a controlled extension of an existing benchmark. It compares four named systems on identical nested subsets, describes variation across subset seeds, and accounts for computational scaling. A source-file audit revealed exact headline overlap between published splits. We therefore distinguish clean evaluation from the official benchmark, while retaining the published training split and its known duplicate-label issue. This distinction matters because an apparent score advantage may partly reflect repeated headlines rather than generalization.
+
+We ask how Macro-F1 changes with labeled-data budget and whether a lightweight model approaches an encoder under the same budget. We also describe how work and storage scale as examples, features, and token lengths grow. These are empirical and analytical questions within one dataset; they do not establish a universal ranking of Gujarati classifiers or a device-independent wall-clock ordering.
+
+\section{Literature Review}
+\subsection{Gujarati news classification}
+Mirashi et al. introduced news topic datasets for ten Indic languages at headline, paragraph, and document lengths \cite{mirashi2023}. Their Gujarati SHC split has 26,472 training, 3,417 validation, and 3,347 test records across ten classes. They reported 89.898\% SHC accuracy for GujaratiBERT and 87.909\% for the older IndicBERT model. The latter is an ALBERT-based predecessor, not our selected IndicBERT v2 BERT checkpoint. These published accuracies are historical anchors, not directly comparable with our proposed clean-test Macro-F1. GujaratiBERT remains an important external reference; our four-model design is focused on sparse, compact supervised, Indic-focused multilingual, and broadly multilingual families.
+
+\subsection{Indic and multilingual pretraining}
+Doddapaneni et al. created IndicCorp v2, IndicXTREME, and IndicBERT v2 \cite{doddapaneni2023}. IndicCorp v2 contains 20.920 billion reported tokens across 24 languages, including 901 million Gujarati tokens. The paper describes additional Wikipedia and OSCAR material, language resampling, and a 278-million-parameter BERT architecture. The 901 million figure is a corpus count, not an exact count of distinct Gujarati examples processed by our chosen checkpoint. Google's multilingual BERT (mBERT) was pretrained on Wikipedia data from 104 languages, including Gujarati, with smoothed sampling \cite{devlin2019,googlemultilingual}. Its public description does not provide a reproducible total of Gujarati pretraining rows or tokens. English BERT corpus totals must not be attributed to mBERT.
+
+\subsection{Model rankings and label budgets}
+Joulin et al. established supervised fastText as a compact text-classification baseline with bagged word and word-$n$-gram representations \cite{joulin2017}. Velankar et al. compared CNN and LSTM systems using fastText embeddings with transformers on Hindi and Marathi hate-speech classification; their task differs from Gujarati topic classification \cite{velankar2021}. Pecher et al. studied label break-even points across eight classification tasks and found that variance changes those points, motivating repeated subset draws here \cite{pecher2025}. Mills et al. reported that traditional classifiers could outperform BioBERT at small budgets on English radiology reports \cite{mills2023}. These results motivate a measured comparison, not an expected Gujarati winner.
+
+\section{Research questions and hypotheses}
+\noindent\textbf{RQ1.} How does Macro-F1 change across labeled training budgets for each system?\\
+\textbf{RQ2.} At what budget does each system reach 95\% of its own full-data Macro-F1?\\
+\textbf{RQ3.} How do asymptotic work, active features or tokens, and model storage differ?
+
+\medskip\noindent\textbf{H1.} Mean Macro-F1 at 100\% of the available training data will exceed mean Macro-F1 at 1\% for each system. Intermediate scores may fluctuate or plateau.\\
+\textbf{H2.} At one or more pre-specified budgets, a lightweight system will have mean Macro-F1 no more than 0.01 below the best pretrained encoder at the same budget. A lightweight system that scores higher also meets this rule. The one-point margin is an operational closeness rule, not a statistical equivalence test.\\
+\textbf{Exploratory analysis.} We report paired seed differences at every budget, whether or not a hypothesis is supported. The identity of the best system and the lowest budget reaching 95\% of each system's full-data score are descriptive outcomes.
+
+\section{Methodology}
+\subsection{Dataset, rights, and audit}
+The authors' repository states that its resources use CC BY-NC-SA 4.0 and are released for research purposes \cite{l3cubegithub}. We attributed the source and did not redistribute raw publisher headlines. We retrieved revision \texttt{0c6014be94385b357e31ce6250da7094e8a7c0fb}, retained its CSVs unchanged, and recorded SHA-256 hashes. The audit checked schema, missing fields, class counts, exact duplicates, and cross-split overlap. Headline matching used Unicode NFC normalization, case folding, and collapsed whitespace. It did not attempt to detect semantic near-duplicates.
+
+The primary evaluation policy excluded missing records and repeated normalized texts from validation and test. It also excluded from validation any text present in the full training split, and from test any text present in full training or retained validation. This policy used text and missing-label status, not label values, to select rows. Using the full training split as the reference kept evaluation rows identical at every label budget. We retained all published training rows for comparability, while disclosing their internal duplicates and one conflicting-label group. Supplementary official-split scores use all scorable rows and are identified as potentially contaminated. Table~\ref{tab:audit} reports the audit counts.
+
+\subsection{Label budgets and matched subsets}
+Only the published training split is subsampled. For seeds 13, 42, and 2025, a class-aware random order gives nested prefixes at 1\%, 5\%, 10\%, 25\%, 50\%, and 100\%. Their respective rounded sizes are 265, 1,324, 2,647, 6,618, 13,236, and 26,472 rows. These are \emph{downstream labeled rows}, not pretraining examples. All systems use the same row indices for a given seed and budget. The retained validation and test indices remain fixed. We save the manifests and class counts; they contain no headline text.
+
+\subsection{Systems and model provenance}
+TF--IDF vocabulary and inverse-document-frequency weights were fitted within each current training subset, followed by a one-vs-rest LinearSVC. The sparse search covered word unigrams, unigram--bigram, and unigram--trigram features with $C\in\{0.1,1,10\}$. Supervised fastText was trained from the same labeled pairs with no imported vectors. Its search covered widths 100 and 200, word $n$-gram maxima 1 and 2, character $n$-grams of lengths 3--6, and a flat ten-class softmax. Character subwords were explicit because supervised fastText disables them by default \cite{fasttextoptions}. The two encoders were \texttt{ai4bharat/IndicBERTv2-MLM-only} and \texttt{google-bert/bert-base-multilingual-cased}. Each received a newly initialized ten-class head. The pinned checkpoint audit recorded loaded and trainable parameter counts, weight-file hashes, and initialization diagnostics. The tokenizer audit recorded lengths and truncation rates. Transformer settings were frozen before held-out test evaluation.
+
+\begin{table}[t]\centering\small
+\caption{Published pretraining provenance. Corpus counts are tokens, not labeled rows or unique exposures.}\label{tab:pretraining}
+\begin{tabularx}{\linewidth}{@{}p{26mm}p{42mm}p{33mm}X@{}}\toprule
+Encoder & Pretraining source & Gujarati amount & Model description \\\midrule
+IndicBERT v2 (MLM only) & IndicCorp v2: 20.920B reported tokens across 24 languages; paper also describes Wikipedia/OSCAR and resampling & 901M Gujarati tokens in IndicCorp v2; exact checkpoint exposures unreported & 12 layers, width 768, 12 heads, 250K vocabulary; 278,041,344 config-derived BERT backbone parameters including pooler \cite{doddapaneni2023} \\
+mBERT cased & Wikipedia dumps across 104 languages with smoothed sampling & Gujarati included; exact Gujarati row or token total unreported & 12 layers, width 768, 12 heads, 119,547 vocabulary; 177,853,440 config-derived BERT backbone parameters including pooler \cite{googlemultilingual,doddapaneni2023} \\
+\bottomrule\end{tabularx}\end{table}
+
+These architectural counts follow public checkpoint configurations and a standard BERT formula \cite{indicconfig,mbertconfig}. They are not distinct pretraining sample counts. Published mBERT parameter descriptions disagree. Tokenizer, configuration, and weight revisions are pinned. Both checkpoint audits verified the standard ten-class parameter counts and found only the new 7,690-parameter classification head uninitialized. No encoder learning-curve conclusion follows from checkpoint loading.
+
+\subsection{Selection, metrics, and uncertainty}
+All fitted preprocessing, including TF--IDF vocabulary, used training rows only. Model-specific searches selected settings with clean-validation Macro-F1. Test labels were not used for selection. The selected validation maxima are optimistic selection scores, not held-out estimates. After settings were frozen, the clean test supplied the primary outcome; scorable official-test rows supplied a supplementary outcome. Macro-F1 gave equal weight to each class despite the training imbalance (849 Auto versus 4,184 State rows). Accuracy, per-class precision, recall, F1, support, and confusion matrices supplied supporting outcomes. We report each subset seed, the mean, sample standard deviation, and paired differences. Training seeds were fixed and logged where supported; remaining nondeterminism is a limitation. Three runs describe variation but do not isolate its causes or support a strong significance or equivalence claim. H2's one-point margin is interpreted alongside paired differences. For RQ2, the 95\% threshold is calculated separately for each model and seed from that model's selected 100\% validation score. We report the first measured budget reaching it, without interpolation. The 100\% budget repeats the same training rows in every seed, so its three records are not independent subset replicates.
+
+
+\subsection{Post-hoc validation-overlap sensitivity}
+After the clean-validation baseline search, we refitted each previously selected 100\%-budget lightweight configuration on the same saved training subset order. We then predicted all 3,416 scorable published validation rows once and evaluated identical predictions on the fixed clean 3,203-row subset and the 213 scorable rows excluded by the clean policy. The analysis used seeds 13, 42, and 2025. It verified that each refitted clean Macro-F1 exactly reproduced its saved selected score before comparing evaluation populations. A separate text audit counted train--validation headline matches and described class support after the policy was fixed. No test data were read. This comparison is post hoc and changes the evaluation population; its difference is not a causal estimate of leakage or an independent generalization score.
+
+\subsection{Post-hoc fastText schedule sensitivity at 5\% labels}
+The 5\% fastText decline in Draft 3 prompted an exploratory $2\times2\times2$ grid after the primary baseline results had been inspected. This analysis is explicitly post hoc. It fixes the supervised classifier at width 100, word unigrams, 200,000 buckets, a flat softmax, and one thread. It varies character subwords (disabled or lengths 3--6), epochs (20 or 80), and learning rate (0.1 or 0.3), using the same three saved 5\% subsets and 3,203 clean validation rows. These options are exposed by the official fastText implementation \cite{fasttextoptions}. No test row is read. We record Macro-F1, accuracy, and predicted class frequencies for each fixed setting. Comparing settings on this validation set can suggest a training-schedule mechanism, but it cannot provide confirmatory model selection or revise the original learning curve without a separately declared analysis.
+
+\subsection{Pinned tokenizer audit and sequence-length rule}
+We pinned the model repositories to revisions \texttt{8598f13} for IndicBERT v2 and \texttt{3f076fd} for mBERT; the companion audit records their full 40-character commits and file hashes. The earlier tokenizer audit downloaded only tokenizer and configuration files; checkpoint loading is reported separately below. We tokenized all 26,472 published training headlines and 3,203 retained validation headlines after Unicode NFC normalization and whitespace collapse, preserving original casing. Lengths include special tokens. The test text was not inspected.
+
+Candidate caps were 32, 48, 64, 96, 128, 192, and 256 tokens. We chose the smallest common cap that preserved every observed training headline under both tokenizers. The resulting 128-token cap was a maximum, not a fixed padded width: training batches padded dynamically to their longest member. This rule used training text only, rather than validation scores or labels. A separate comparison checked the fast mBERT tokenizer against its reference Python implementation on every audited training and retained validation row, because Transformers 4.57.3 issued an unrelated regex warning during local loading.
+
+\subsection{Transformer pilot code and memory feasibility}
+We loaded both pinned checkpoints into ten-class sequence classifiers. The mBERT checkpoint used its safetensors file; the IndicBERT v2 checkpoint supplied a PyTorch weight file, loaded with the library's weights-only safeguard. Both audits recorded full weight-file SHA-256 hashes and rejected missing encoder tensors or mismatched shapes. We then ran one matched, exploratory 1\%-budget pilot per encoder: seed 13, 265 training rows, one epoch, 3,203 clean-validation rows, FP32 AdamW, learning rate $2\times10^{-5}$, micro-batch 2, gradient accumulation 8, effective batch 16, and a 128-token cap with dynamic padding. Each run made 17 optimizer updates. These are feasibility runs, not the frozen full-benchmark tuning protocol. The scripts save per-class scores, confusion matrices, loading diagnostics, and analytical complexity symbols; no test row was read.
+
+For a standard full-parameter FP32 AdamW run, weights, gradients, and two moment arrays require approximately $16P$ bytes before activations and runtime overhead. The now-verified parameter counts imply about 4.14 GiB for IndicBERT v2 and 2.65 GiB for mBERT after adding a ten-class head. These are lower bounds, not measured peak memory. A 4 GiB device cannot hold the IndicBERT v2 lower bound, so its full-parameter pilot requires a larger accelerator or an explicitly changed optimizer strategy. This feasibility calculation is separate from device-specific elapsed time.
+
+
+\subsection{Exploratory three-epoch encoder optimization check}
+The one-epoch feasibility results showed concentrated predictions after 17 optimizer updates. We therefore restarted each pinned encoder from its original pretrained weights, reinitialized its ten-class head, and ran a separate three-epoch diagnostic on the same 265-row seed-13 subset. Both runs used the same clean 3,203-row validation set, learning rate $2\times10^{-5}$, FP32 AdamW, effective batch 16, 128-token maximum, and dynamic padding. The linear learning-rate schedule was recomputed for 51 total optimizer updates with six warmup updates, the ceiling of 10\% of the total. We recorded training loss and validation Macro-F1, accuracy, and predicted-class concentration after each epoch. This analysis was designed after viewing the one-epoch validation outcomes; it does not select a final schedule, and its first epoch is not an exact replication of the earlier one-epoch run because the schedule horizon changed. No test text or label was read.
+
+
+\subsection{Declared encoder sweep schedule after exploratory pilots}
+After inspecting the one-, three-, and nine-epoch seed-13 validation diagnostics, we amended the encoder protocol before any held-out test prediction. Both three-epoch runs were still gaining at 51 updates; the final single-epoch gains at 153 updates were 0.0008 for IndicBERT v2 and 0.0025 for mBERT. We chose a rounded 150-update floor as an operational rule, without claiming convergence. Each run now receives at least three complete passes and at least 150 optimizer updates. With micro-batch 2 and gradient accumulation 8, the update count per epoch is $\lceil\lceil N/2\rceil/8\rceil$. The epoch count is $\max(3,\lceil150/U\rceil)$, where $U$ is updates per epoch. Both encoders and all three subset seeds use the same rule. Table~\ref{tab:sweepplan} lists the resulting work by label budget; the companion schedule manifest records all 36 jobs, source hashes, checkpoint revisions, and exact warmup steps.
+
+\begin{table}[h]\centering\small
+\caption{Declared encoder work per seed and per model. Example exposures count repeated labeled rows across epochs; updates exclude validation passes.}\label{tab:sweepplan}
+\begin{tabular}{@{}rrrrr@{}}\toprule
+Labels & Rows & Epochs & Optimizer updates & Example exposures \\\midrule
+1\% & 265 & 9 & 153 & 2,385 \\
+5\% & 1,324 & 3 & 249 & 3,972 \\
+10\% & 2,647 & 3 & 498 & 7,941 \\
+25\% & 6,618 & 3 & 1,242 & 19,854 \\
+50\% & 13,236 & 3 & 2,484 & 39,708 \\
+100\% & 26,472 & 3 & 4,965 & 79,416 \\
+\bottomrule\end{tabular}\end{table}
+
+The fixed settings are FP32 AdamW, learning rate $2\times10^{-5}$, weight decay 0.01, gradient clipping at 1.0, linear decay with $\lceil0.1S\rceil$ warmup updates for $S$ total updates, effective batch 16, and dynamically padded 128-token maximum sequences. The highest clean-validation Macro-F1 selects an epoch, with the earliest epoch winning a tie. The selected checkpoint must be saved for later clean-test evaluation. This schedule is a transparent work budget, not a convergence guarantee or a constant-FLOP comparison: three epochs over more labeled rows also imply more updates. It was chosen after seeing validation data, so its validation scores remain exploratory and the clean held-out test is required for final claims.
+
+\subsection{Hardware-independent computational analysis}
+We distinguish mathematical scaling from elapsed time. Let $N$ be training examples, $E$ epochs, $T$ generated token or $n$-gram occurrences, $Z$ nonzero TF--IDF entries, $V$ vocabulary size, $C$ classes, $I$ effective optimization passes, $A$ active fastText features, $d$ fastText embedding width, $L$ transformer sequence length, $h$ hidden width, $H$ heads, $M$ layers, $B$ batch size, $K$ fastText buckets, and $P$ stored parameters. Table~\ref{tab:complexity} gives work models under stated assumptions. The companion code emits the formulas and workload variables. Big-O expressions do not provide exact FLOPs or bytes; model-specific constants and tokenizer behavior are separate.
+
+\begin{table}[t]\centering\small
+\caption{Analytical training work and principal storage terms. Solver passes and sequence lengths remain explicit.}\label{tab:complexity}
+\begin{tabularx}{\linewidth}{@{}p{31mm}X X@{}}\toprule
+System & Training work & Principal space \\\midrule
+TF--IDF + linear SVM & Vectorization $O(T)$ expected; one-vs-rest linear optimization $O(IZC)$, conditional on solver passes & Sparse matrix and model $O(Z+VC)$ \\
+Supervised fastText & $O(EN(Ad+Cd))$ with $A$ active features per example and a flat $C$-class output & Embeddings and output $O((V+K)d+Cd)$ \\
+BERT-style fine-tuning & $O(ENM(L^{2}h+Lh^{2}))$ for dense attention and feed-forward layers & Parameters and activations $O(P+BM(Lh+HL^{2}))$; optimizer states add a multiple of $P$ \\
+\bottomrule\end{tabularx}\end{table}
+
+The two encoders share an asymptotic form; the formulas cannot rank their actual runtime. We also report loaded parameter counts, checkpoint bytes, token length distributions, TF--IDF nonzeros, fastText dimensions and buckets, and theoretical operation proxies from frozen configurations. We do not present a hardware-specific timing leaderboard.
+
+\subsection{Threats to validity}
+The encoders differ in pretraining language mix, domain, vocabulary, and parameter count. Their comparison is of complete checkpoints, not a causal isolation of Indic focus. IndicCorp uses news as a major source, so overlap with SHC publisher text is possible and may be unauditable from public data. Observed duplicate task headlines across splits can shift official-split scores in either direction. Different tokenizers produce different lengths, affecting learning and analytical cost. Near-duplicate headlines and unknown pretraining overlap remain additional risks. One headline dataset limits external validity.
+
+\section{Results}
+\subsection{Dataset audit}
+The downloaded files match the published split sizes and use the columns \texttt{text} and \texttt{labels}. Table~\ref{tab:audit} separates official rows from scorable rows and the fixed clean evaluation policy. The train split has 72 rows belonging to exact-duplicate headline groups and one group whose identical normalized text has conflicting labels. Validation and test each have one row missing both text and label. Distinct normalized headline overlap is 211 for train/validation, 198 for train/test, and 33 for validation/test. These are counts of shared strings, not counts of all matching row pairs.
+
+\begin{table}[h]\centering\small
+\caption{Author-file audit and retained evaluation rows. Training rows are unchanged.}\label{tab:audit}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Split & Official rows & Scorable rows & Clean evaluation rows \\\midrule
+Train & 26,472 & 26,472 & Not applicable \\
+Validation & 3,417 & 3,416 & 3,203 \\
+Test & 3,347 & 3,346 & 3,134 \\\bottomrule
+\end{tabular}\end{table}
+
+The audit establishes that official-split scores and clean-split scores answer slightly different questions. The post-hoc comparison below measures their validation-score difference for the two full-budget lightweight systems.
+
+
+\subsection{Post-hoc official-versus-clean validation sensitivity}
+Table~\ref{tab:overlapsensitivity} compares the same refitted full-budget classifiers on different validation populations. Every clean score matched its saved Part 3 selected score to numerical precision. The official column includes the 3,416 scorable published rows; one published row lacks text and label. The clean column uses the frozen 3,203-row manifest. Values average the three saved seed orders, but the 100\% training sets contain identical rows and must not be treated as independent subset replicates.
+
+\begin{table}[h]\centering\small
+\caption{Full-budget selected classifiers scored on identical predictions over alternative validation populations. Macro-F1 is averaged across three seed orders. Official minus clean is descriptive, not a causal leakage effect.}\label{tab:overlapsensitivity}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+System & Clean & Official & Difference & Excluded 213 \\\midrule
+TF--IDF + LinearSVC & 0.9057 & 0.8963 & -0.0093 & 0.4740 \\
+Supervised fastText & 0.9010 & 0.8919 & -0.0092 & 0.4606 \\
+\bottomrule\end{tabular}\end{table}
+
+Both systems score about 0.009 Macro-F1 lower on scorable official validation than on clean validation. The excluded rows have much lower standalone Macro-F1, but this group is highly concentrated: 160 of 213 are Sports, compared with 188 of 3,203 clean rows. Of the 213 excluded scorable rows, 212 match a normalized training headline. For 39 of those 212, the validation label disagrees with every training label attached to the matching text. These observations show that overlap did not guarantee an easier official score for these systems. They also prevent interpreting the score difference as the isolated effect of duplication: class composition, label conflicts, and the text-based exclusion rule change together.
+
+\subsection{Preliminary lightweight-system validation}
+Table~\ref{tab:baselineval} reports the best clean-validation Macro-F1 selected from each model's grid, averaged over the three matched subset seeds. The table describes model selection, not final predictive performance. The same 3,203 validation rows selected hyperparameters and supplied these scores, so selection can raise the reported maxima. At this model-selection stage, no held-out test row had been evaluated.
+
+\begin{table}[h]\centering\small
+\caption{Selected clean-validation Macro-F1 (mean $\pm$ sample SD, three subset seeds). These are not held-out test scores.}\label{tab:baselineval}
+\begin{tabular}{@{}rcc@{}}\toprule
+Labeled budget & TF--IDF + LinearSVC & Supervised fastText \\\midrule
+1\% & 0.560 $\pm$ 0.017 & 0.173 $\pm$ 0.005 \\
+5\% & 0.750 $\pm$ 0.005 & 0.111 $\pm$ 0.021 \\
+10\% & 0.801 $\pm$ 0.005 & 0.563 $\pm$ 0.003 \\
+25\% & 0.854 $\pm$ 0.003 & 0.840 $\pm$ 0.003 \\
+50\% & 0.887 $\pm$ 0.003 & 0.878 $\pm$ 0.003 \\
+100\% & 0.906 $\pm$ 0.000 & 0.901 $\pm$ 0.000 \\
+\bottomrule\end{tabular}\end{table}
+
+Figure~\ref{fig:baselinecurve} shows the same selected validation means and seed variation across the full budget schedule.
+\begin{figure}[h]\centering\includegraphics[width=0.94\linewidth]{baseline_validation_curve.pdf}
+\caption{Selected clean-validation learning curves for the two lightweight systems. Error bars are sample SDs across subset seeds.}\label{fig:baselinecurve}
+\end{figure}
+
+The sparse system rises from 0.560 at 1\% to 0.906 at 100\% mean selected validation Macro-F1. Supervised fastText rises from 0.173 to 0.901 across those endpoints. Its selected mean is 0.111 at 5\% and 0.563 at 10\%, showing a nonmonotone early curve under the fixed training grid. The saved records retain individual scores and selected settings. The post-hoc analysis below probes sensitivity to training choices; the original curve remains the declared baseline. We do not interpret these validation rankings as evidence for or against the four-system hypotheses.
+
+
+\subsection{Paired baseline gaps and observed label efficiency}
+We derived Table~\ref{tab:pairedgaps} directly from the 36 saved Part 3 validation records, without refitting a model or reading test data. The companion script verifies their training-source hash, validation-only status, fixed evaluation policy, row counts, and matched seed--budget pairs; it records every input file's SHA-256. Each gap subtracts fastText's selected Macro-F1 from the sparse system's selected Macro-F1 on the same seed and clean validation rows. These are descriptive differences between validation-selected configurations, not unbiased test effects.
+
+\begin{table}[h]\centering\small
+\caption{Paired selected-validation Macro-F1 gaps (TF--IDF + LinearSVC minus fastText), mean $\pm$ sample SD across three matched seeds. Positive values favor the sparse system on these validation selections.}\label{tab:pairedgaps}
+\begin{tabular}{@{}rrc@{}}\toprule
+Labeled budget & Training rows & Paired gap \\\midrule
+1\% & 265 & 0.386 $\pm$ 0.012 \\
+5\% & 1,324 & 0.638 $\pm$ 0.016 \\
+10\% & 2,647 & 0.238 $\pm$ 0.007 \\
+25\% & 6,618 & 0.014 $\pm$ 0.004 \\
+50\% & 13,236 & 0.009 $\pm$ 0.005 \\
+100\% & 26,472 & 0.005 $\pm$ 0.000 \\
+\bottomrule\end{tabular}\end{table}
+
+The gap is largest at 5\% labels (0.638) and declines to 0.014, 0.009, and 0.005 at 25\%, 50\%, and 100\%, respectively. The unusual 5\% value belongs to the original fixed fastText grid; the separately labeled post-hoc schedule experiment does not replace it. The close late-budget validation scores do not establish equivalence and do not test H2, which compares lightweight systems with the best encoder at each budget.
+
+Using each model's own selected full-data validation score, all three seeds first cross the RQ2 95\% threshold at the 50\% budget for both lightweight systems. At 25\%, neither system crosses in any seed. This result is specific to the six observed budgets and to validation-selected scores; it cannot identify a continuous-data break-even point or predict held-out performance.
+
+\subsection{Recorded representation and model size}
+Table~\ref{tab:observedworkload} reports workload quantities from the selected records. $V$ is the fitted TF--IDF vocabulary size and $Z$ is the number of nonzero entries in the training sparse matrix. The fastText column is the generated classifier binary's size, not peak RAM. Values are means across the three seeds and are descriptive inputs to the analytical expressions in Table~\ref{tab:complexity}.
+
+\begin{table}[h]\centering\small
+\caption{Mean recorded quantities for validation-selected lightweight configurations. MiB uses $2^{20}$ bytes. Model selection can change feature ranges and fastText width between budgets.}\label{tab:observedworkload}
+\begin{tabular}{@{}rrrr@{}}\toprule
+Budget & TF--IDF $V$ & Sparse $Z$ & fastText binary (MiB) \\\midrule
+1\% & 2,403 & 3,749 & 128.8 \\
+5\% & 7,898 & 18,601 & 79.9 \\
+10\% & 12,578 & 37,202 & 82.1 \\
+25\% & 22,303 & 93,246 & 87.1 \\
+50\% & 116,455 & 304,316 & 185.0 \\
+100\% & 49,081 & 373,418 & 135.1 \\
+\bottomrule\end{tabular}\end{table}
+
+The selected sparse $Z$ rises with labeled rows, but selected vocabulary size falls from about 116,455 at 50\% to 49,081 at 100\%. This is possible because the winning word-$n$-gram setting changes; it is not evidence that a fixed TF--IDF vocabulary shrinks when examples are added. Likewise, fastText binary sizes vary with the selected width and vocabulary. Neither table supplies exact optimization FLOPs, wall-clock times, or inference memory.
+
+\subsection{Exploratory 5\% fastText sensitivity}
+Table~\ref{tab:fasttextsensitivity} reports each fixed setting. These scores are post-hoc clean-validation measurements, not a replacement for the original baseline or a held-out estimate. All three seeds use the same subset indices as the primary learning curves.
+
+\begin{table}[h]\centering\small
+\caption{Post-hoc 5\% fastText validation sensitivity. Macro-F1 is mean $\pm$ sample SD across three seeds. Top-class share is the mean fraction predicted as each run's most frequent class.}\label{tab:fasttextsensitivity}
+\begin{tabular}{@{}lrrcc@{}}\toprule
+Character grams & Epochs & LR & Macro-F1 & Top-class share \\\midrule
+3--6 & 20 & 0.1 & 0.114 $\pm$ 0.003 & 0.903 \\
+3--6 & 20 & 0.3 & 0.110 $\pm$ 0.022 & 0.649 \\
+3--6 & 80 & 0.1 & 0.272 $\pm$ 0.019 & 0.371 \\
+3--6 & 80 & 0.3 & 0.743 $\pm$ 0.012 & 0.164 \\
+Off & 20 & 0.1 & 0.289 $\pm$ 0.017 & 0.382 \\
+Off & 20 & 0.3 & 0.630 $\pm$ 0.011 & 0.182 \\
+Off & 80 & 0.1 & 0.640 $\pm$ 0.011 & 0.177 \\
+Off & 80 & 0.3 & 0.647 $\pm$ 0.011 & 0.178 \\
+\bottomrule\end{tabular}\end{table}
+
+At fixed width, word unigrams, character grams, and learning rate 0.3, increasing epochs from 20 to 80 changes mean validation Macro-F1 from 0.110 to 0.743. The mean within-seed difference is +0.633. At 20 epochs and learning rate 0.3, disabling character grams instead yields 0.630. These contrasts show a strong interaction between the representation and training schedule in this pilot.
+
+With character grams, 20 epochs, and learning rate 0.3, the largest predicted class accounts for a mean 64.9\% of validation predictions. At 80 epochs, that share is 16.4\%; the largest true validation class contains 16.9\% of rows. This is evidence of concentrated early predictions, not a direct measure of probability calibration. Holding the other terms fixed, raising $E$ from 20 to 80 multiplies the leading fastText training-work expression by four; it does not imply an exact fourfold wall-clock change.
+
+\subsection{Pinned encoder tokenizer measurements}
+Table~\ref{tab:tokenlength} reports measured training token counts, including special tokens. The same 128-token cap truncates no training row and no retained validation row for either encoder. The model's 768-dimensional hidden state is separate from this sequence-length cap.
+
+\begin{table}[h]\centering\small
+\caption{Training headline token lengths under pinned tokenizers. The final three columns count rows longer than each candidate cap.}\label{tab:tokenlength}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+Tokenizer & Mean & Median & P99 & Max & $>64$ & $>96$ & $>128$ \\\midrule
+IndicBERT v2 & 23.1 & 23 & 35 & 46 & 0 & 0 & 0 \\
+mBERT & 50.3 & 50 & 75 & 102 & 2309 & 3 & 0 \\
+\bottomrule\end{tabular}\end{table}
+
+mBERT uses roughly 2.18 times as many tokens per headline on average. At a 64-token cap it would truncate 2,309 training rows, whereas IndicBERT v2 would truncate none. At 96 tokens, only 3 mBERT training rows exceed the cap, but the zero-truncation rule selects 128. The largest observed training lengths are 46 and 102 tokens, respectively.
+
+The unpadded, length-based transformer work proxy $M\sum_i(L_i^2h+L_ih^2)$ is 2.25 times higher for mBERT on these headlines with the shared cap. This proxy omits batch padding, kernel constants, embedding work, optimizer work, and hardware effects; it is not a measured FLOP or runtime ratio. The pinned configurations imply 278,049,034 and 177,861,130 standard ten-class model parameters, respectively, including a pooler and new head. Checkpoint loading verified both totals and the fresh classification heads, as detailed below.
+
+The fast and reference Python mBERT tokenizers produced identical token IDs on all 29,675 audited rows despite a generic regex warning. This supports the reported corpus token counts but does not establish agreement on every possible input.
+
+
+\subsection{Pinned checkpoint audit and exploratory encoder pilots}
+Table~\ref{tab:checkpointload} gives loaded-model evidence rather than configuration estimates alone. Both model objects exactly match the earlier standard BERT parameter formulas. Loading diagnostics identify the classification head, with $768\times10+10=7{,}690$ new parameters, as the only newly initialized part of each classifier. No encoder or embedding tensor is missing. The checkpoint SHA-256 hashes and full repository revisions are in the companion machine-readable audit. Checkpoint file size differs from in-memory training state and is not an inference-memory measurement.
+
+\begin{table}[h]\centering\footnotesize
+\caption{Pinned weight-file sizes and verified ten-class model parameter counts. MiB uses $2^{20}$ bytes. ``Loaded'' excludes the newly initialized classifier head.}\label{tab:checkpointload}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Encoder & File MiB & Loaded & New head & Total trainable \\\midrule
+IndicBERT v2 & 1,063.9 & 278,041,344 & 7,690 & 278,049,034 \\
+mBERT & 681.2 & 177,853,440 & 7,690 & 177,861,130 \\
+\bottomrule\end{tabular}\end{table}
+
+Table~\ref{tab:encoderpilot} reports the single-seed, single-epoch feasibility pilots. The 1\% subset contains only 265 labeled rows, and the 17 optimizer updates produced concentrated class predictions. Neither run was tuned to convergence. IndicBERT v2 predicts seven classes, while mBERT predicts three; mBERT assigns 95.1\% of validation headlines to State. These diagnostics show that the code can load, train, and evaluate both checkpoints. They do not establish a reliable encoder ranking, label-efficiency result, or test-set performance.
+
+\begin{table}[h]\centering\small
+\caption{Exploratory 1\%-budget, seed-13, one-epoch clean-validation pilots; 265 training and 3,203 validation rows each. Macro-F1 and accuracy are diagnostic, not final benchmark scores.}\label{tab:encoderpilot}
+\begin{tabular}{@{}lrrrl@{}}\toprule
+Encoder & Macro-F1 & Accuracy & Classes predicted & Largest predicted class \\\midrule
+IndicBERT v2 & 0.1860 & 0.2676 & 7/10 & Technology 37.4\% \\
+mBERT & 0.0397 & 0.1758 & 3/10 & State 95.1\% \\
+\bottomrule\end{tabular}\end{table}
+
+
+\subsection{Exploratory three-epoch encoder optimization trajectories}
+Table~\ref{tab:threeepoch} records matched restart runs, not extensions of the earlier one-epoch pilots. Each encoder made 17 optimizer updates per epoch and 51 in total. The table reports every epoch rather than only the highest validation score, because selecting a favorable epoch on this same validation set would be optimistic. IndicBERT v2 changed from Macro-F1 0.1820 to 0.3616 between epochs one and three; mBERT changed from 0.0500 to 0.3790. The dominant predicted-class share fell from 48.5\% to 35.2\% for IndicBERT v2 and from 83.3\% to 27.3\% for mBERT. Both predicted eight of ten classes by epoch three. These two seed-13 trajectories cannot establish a four-system ranking or identify a general training schedule.
+
+\begin{table}[h]\centering\scriptsize
+\caption{Post-hoc three-epoch, seed-13, 1\%-budget clean-validation diagnostics. ``Top share'' is the fraction of validation predictions assigned to the most-predicted class, not the true class share.}\label{tab:threeepoch}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Encoder & Epoch & Train loss & Macro-F1 & Accuracy & Pred. classes & Top share \\\midrule
+IndicBERT v2 & 1 & 2.300 & 0.1820 & 0.2913 & 7/10 & 48.5\% \\
+IndicBERT v2 & 2 & 2.223 & 0.2623 & 0.4015 & 7/10 & 38.2\% \\
+IndicBERT v2 & 3 & 2.118 & 0.3616 & 0.4708 & 8/10 & 35.2\% \\
+mBERT & 1 & 2.275 & 0.0500 & 0.1833 & 4/10 & 83.3\% \\
+mBERT & 2 & 2.037 & 0.2242 & 0.3909 & 7/10 & 32.6\% \\
+mBERT & 3 & 1.845 & 0.3790 & 0.4948 & 8/10 & 27.3\% \\
+\bottomrule\end{tabular}\end{table}
+
+
+\subsection{Exploratory nine-epoch encoder diagnostics}
+We restarted each pinned encoder under a nine-epoch, 153-update schedule on the same seed-13 1\% subset. This horizon differs from the earlier pilots, so epochs with the same number are not matched checkpoints across drafts. Table~\ref{tab:nineepoch} shows selected points from each within-run trajectory; the companion JSON retains every epoch, per-class scores, and confusion matrices. IndicBERT v2's highest inspected validation Macro-F1 was 0.7479 at epoch 9; mBERT's was 0.5986 at epoch 9. Their final-epoch scores were 0.7479 and 0.5986, respectively. The two single-seed trajectories inform an operational schedule but do not answer the four-system hypotheses or establish a model ranking.
+
+\begin{table}[h]\centering\small
+\caption{Post-hoc nine-epoch, 1\%-budget, seed-13 clean-validation trajectories. Each model was freshly initialized from its pinned checkpoint; every run used 265 training and 3,203 validation rows.}\label{tab:nineepoch}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Encoder & Epoch & Train loss & Macro-F1 & Accuracy & Classes predicted \\\midrule
+IndicBERT v2 & 1 & 2.309 & 0.0337 & 0.1027 & 7/10 \\
+IndicBERT v2 & 3 & 1.945 & 0.5497 & 0.6644 & 8/10 \\
+IndicBERT v2 & 6 & 1.062 & 0.7175 & 0.8245 & 9/10 \\
+IndicBERT v2 & 9 & 0.724 & 0.7479 & 0.8426 & 10/10 \\
+mBERT & 1 & 2.297 & 0.0545 & 0.1873 & 4/10 \\
+mBERT & 3 & 2.105 & 0.1607 & 0.3163 & 7/10 \\
+mBERT & 6 & 1.460 & 0.5147 & 0.6150 & 9/10 \\
+mBERT & 9 & 1.014 & 0.5986 & 0.6766 & 9/10 \\
+\bottomrule\end{tabular}\end{table}
+
+\subsection{Held-out clean-test performance}
+All 72 declared model--budget--seed evaluations have complete saved metrics and
+prediction files. An independent verifier checked the encoder predictions,
+metric recomputation, source hashes, fixed test indices, and frozen schedule.
+Table~\ref{tab:finalclean} gives the primary clean-test Macro-F1 means and
+sample standard deviations. Every run was evaluated on the same 3,134 retained
+test rows. Figure~\ref{fig:finalcurve} shows the six measured budget points;
+lines aid reading and do not imply observations between budgets.
+
+\begin{table}[h]\centering\footnotesize
+\caption{Clean-test Macro-F1, mean $\pm$ sample SD over three declared seeds.
+All four systems use matched training indices at each seed and budget.}
+\label{tab:finalclean}
+\begin{tabular}{@{}rcccc@{}}\toprule
+Budget & TF--IDF + SVM & fastText & IndicBERT v2 & mBERT \\\midrule
+1\% & $0.5686\pm0.0086$ & $0.1707\pm0.0076$ & $0.7620\pm0.0133$ & $0.5856\pm0.0254$ \\
+5\% & $0.7518\pm0.0029$ & $0.1138\pm0.0261$ & $0.9073\pm0.0046$ & $0.7401\pm0.0193$ \\
+10\% & $0.8111\pm0.0052$ & $0.5773\pm0.0076$ & $0.9293\pm0.0037$ & $0.8289\pm0.0116$ \\
+25\% & $0.8559\pm0.0067$ & $0.8461\pm0.0047$ & $0.9369\pm0.0024$ & $0.8745\pm0.0028$ \\
+50\% & $0.8820\pm0.0024$ & $0.8830\pm0.0038$ & $0.9435\pm0.0028$ & $0.8904\pm0.0020$ \\
+100\% & $0.9064\pm0.0000$ & $0.9050\pm0.0012$ & $0.9453\pm0.0026$ & $0.9077\pm0.0032$ \\
+\bottomrule\end{tabular}\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.94\linewidth]{four_model_clean_test_curve.pdf}
+\caption{Held-out clean-test Macro-F1 learning curves. Points are three-seed
+means, with sample-SD error bars. The 100\% training rows repeat across seeds.}
+\label{fig:finalcurve}\end{figure}
+
+At 1\% labels, IndicBERT v2 reaches 0.7620 mean Macro-F1,
+compared with 0.5686 for TF--IDF plus LinearSVC,
+0.1707 for supervised fastText, and 0.5856 for mBERT.
+At 100\%, the corresponding means are 0.9453,
+0.9064, 0.9050, and 0.9077.
+The best lightweight full-budget mean is 0.0389 below IndicBERT v2.
+Full-budget mean accuracy is 0.9059 for the sparse system,
+0.9057 for fastText,
+0.9450 for IndicBERT v2, and
+0.9079 for mBERT. Accuracy is supporting evidence;
+Macro-F1 remains primary because it gives each class equal weight.
+The original fastText protocol's 5\% score remains markedly below its 1\%
+score; the post-hoc validation pilot above did not replace this test result.
+
+\subsection{Hypotheses, thresholds, and class variation}
+For every system, mean clean-test Macro-F1 at 100\% exceeds its 1\% mean,
+supporting H1's directional statement descriptively. H2's operational one-point closeness rule is not met at any of the six declared budgets.
+The smallest gap between the best encoder and best lightweight system at the
+full budget is 0.0389; at 1\%, it is 0.1934.
+The one-point rule describes point estimates, not statistical equivalence.
+Three seeds do not support a strong significance claim, and the full-budget
+subsets contain identical rows across seeds.
+Table~\ref{tab:pairedfinal} retains the matched-seed differences from the
+best encoder's score at every budget. Negative values favor IndicBERT v2.
+
+\begin{table}[h]\centering\small
+\caption{Paired clean-test Macro-F1 differences, mean $\pm$ sample SD over
+matched seeds. IndicBERT v2 has the highest encoder mean at each budget.}
+\label{tab:pairedfinal}
+\begin{tabular}{@{}rcc@{}}\toprule
+Budget & SVM $-$ IndicBERT v2 & fastText $-$ IndicBERT v2 \\\midrule
+1\% & $-0.1934\pm0.0132$ & $-0.5913\pm0.0081$ \\
+5\% & $-0.1555\pm0.0068$ & $-0.7935\pm0.0247$ \\
+10\% & $-0.1183\pm0.0057$ & $-0.3520\pm0.0088$ \\
+25\% & $-0.0810\pm0.0050$ & $-0.0909\pm0.0045$ \\
+50\% & $-0.0616\pm0.0049$ & $-0.0606\pm0.0028$ \\
+100\% & $-0.0389\pm0.0026$ & $-0.0403\pm0.0028$ \\
+\bottomrule\end{tabular}\end{table}
+
+Table~\ref{tab:thresholds} answers RQ2 under the prespecified selected-
+validation-score rule. Each entry is the first measured budget reaching 95\%
+of that model and seed's selected full-budget validation Macro-F1. These are
+discrete, validation-selected thresholds, not causal break-even estimates.
+
+\begin{table}[h]\centering\small
+\caption{First measured budget at 95\% of each system's own full-budget
+selected validation Macro-F1.}\label{tab:thresholds}
+\begin{tabular}{@{}lccc@{}}\toprule
+System & Seed 13 & Seed 42 & Seed 2025 \\\midrule
+TF--IDF + LinearSVC & 50\% & 50\% & 50\% \\
+Supervised fastText & 50\% & 50\% & 50\% \\
+IndicBERT v2 & 5\% & 5\% & 10\% \\
+mBERT & 25\% & 25\% & 25\% \\
+\bottomrule\end{tabular}\end{table}
+
+Per-class scores and confusion matrices are retained in the companion results.
+The lowest full-budget mean per-class F1 for each system is TF--IDF + LinearSVC: Nation (0.809); Supervised fastText: Nation (0.817); IndicBERT v2: Nation (0.881); mBERT: Nation (0.820).
+These minima identify areas for error inspection; they do not determine the
+overall ranking by themselves.
+
+\section{Discussion}
+The learning curves show a task-specific benefit from the chosen IndicBERT v2
+checkpoint across the measured label budgets. Its advantage over the strongest
+lightweight mean is 0.1934 at 1\% and 0.0389 at 100\%.
+The two pretrained encoders differ in training corpus, vocabulary, and parameter
+count, so this comparison does not isolate a causal effect of Indic focus.
+
+The original fastText schedule is a conspicuous failure at 5\% labels. The
+separate post-hoc validation pilot improved its score when training was
+lengthened, consistent with schedule sensitivity. We retain the declared test
+curve rather than selecting a new schedule after seeing results. The sparse
+system performs strongly without pretraining and stays close to mBERT at the
+full budget, but the declared H2 comparison uses the best encoder at each
+budget and therefore has a different answer.
+
+The duplicate audit changes which examples count as evaluation. Scorable
+official validation scores were lower than clean scores for both measured
+lightweight full-budget systems, partly because the excluded group had a
+different class mix and conflicting duplicate labels. The difference is not an
+isolated estimate of a leakage effect. Keeping the full published training
+split also retains its internal duplicate and conflicting-label group.
+
+The complexity expressions give hardware-independent scaling under stated
+assumptions, while the saved feature counts, token lengths, parameters, and
+checkpoint bytes describe this particular workload. Neither the equations nor
+one GPU session establish a universal speed ranking. mBERT's tokenizer creates
+longer sequences on these headlines, but the unpadded work proxy is not an
+exact FLOP count or wall-clock prediction.
+
+External validity is limited to one publisher-derived Gujarati headline task.
+Semantic near-duplicates and possible overlap with public pretraining corpora
+were not fully auditable. Three subset seeds describe limited variation;
+full-budget rows are identical, and selected validation scores can be optimistic.
+Independent corpora, stronger uncertainty analysis, and a preregistered
+compute-constrained comparison would test whether these findings transfer.
+
+\section{Conclusion}
+Across 72 frozen held-out evaluations, all four systems gained Macro-F1 from
+1\% to 100\% labeled training data. IndicBERT v2 achieved the highest mean
+clean-test score at both endpoints, 0.7620 and
+0.9453. TF--IDF plus LinearSVC and supervised fastText reached
+0.9064 and 0.9050 at full labels. H1 was supported
+descriptively; H2 was not met under its declared point-estimate rule.
+The study contributes matched learning curves, a documented duplicate policy,
+saved prediction evidence, and explicit computational scaling for Gujarati SHC.
+Its findings do not establish a universal model ranking or a device-independent
+runtime order.
+
+\section*{Acknowledgments}
+We thank Prof. Jaideep Raulji for guidance on the research design. The authors are responsible for all experimental claims and interpretations.
+
+\begin{thebibliography}{99}
+\bibitem{mirashi2023} A. Mirashi et al. L3Cube-IndicNews: News-based short text and long document classification datasets in Indic languages. \emph{ICON}, 2023. \url{https://aclanthology.org/2023.icon-1.37/}
+\bibitem{doddapaneni2023} S. Doddapaneni et al. Towards leaving no Indic language behind: Building monolingual corpora, benchmark and models for Indic languages. \emph{ACL}, 2023. \url{https://aclanthology.org/2023.acl-long.693/}
+\bibitem{devlin2019} J. Devlin et al. BERT: Pre-training of deep bidirectional transformers for language understanding. \emph{NAACL}, 2019. \url{https://aclanthology.org/N19-1423/}
+\bibitem{googlemultilingual} Google Research. BERT multilingual model documentation. \url{https://github.com/google-research/bert/blob/master/multilingual.md}
+\bibitem{l3cubegithub} L3Cube Pune. Indic NLP resources and license. \url{https://github.com/l3cube-pune/indic-nlp}
+\bibitem{velankar2021} A. Velankar et al. Hate and offensive speech detection in Hindi and Marathi. \emph{FIRE}, 2021. \url{https://arxiv.org/abs/2110.12200}
+\bibitem{pecher2025} B. Pecher, I. Srba, and M. Bielikova. Comparing specialised small and general large language models on text classification. \emph{EMNLP}, 2025. \url{https://aclanthology.org/2025.emnlp-main.9/}
+\bibitem{mills2023} S. Mills et al. Transformer versus traditional natural language processing: How much data is enough for automated radiology report classification? \emph{British Journal of Radiology}, 2023. \url{https://academic.oup.com/bjr/article/96/1149/20220769/7469147}
+\bibitem{joulin2017} A. Joulin, E. Grave, P. Bojanowski, and T. Mikolov. Bag of tricks for efficient text classification. \emph{EACL}, 2017. \url{https://aclanthology.org/E17-2068/}
+\bibitem{joachims1998} T. Joachims. Text categorization with support vector machines: Learning with many relevant features. \emph{ECML}, 1998. \url{https://www.cs.cornell.edu/people/tj/publications/joachims_98a.pdf}
+\bibitem{fasttextoptions} fastText. List of supervised training options. \url{https://fasttext.cc/docs/en/options.html}
+\bibitem{indicconfig} AI4Bharat. IndicBERTv2-MLM-only checkpoint configuration. \url{https://huggingface.co/ai4bharat/IndicBERTv2-MLM-only/blob/main/config.json}
+\bibitem{mbertconfig} BERT Community. Multilingual BERT cased checkpoint configuration. \url{https://huggingface.co/google-bert/bert-base-multilingual-cased/blob/main/config.json}
+\end{thebibliography}
+\end{document}

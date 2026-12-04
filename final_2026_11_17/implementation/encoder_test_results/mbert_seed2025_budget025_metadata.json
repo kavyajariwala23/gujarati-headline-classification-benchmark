@@ -1,0 +1,28 @@
+{
+  "status": "scheduled_encoder_job_validation_only_no_test_access",
+  "schedule_sha256": "0448fb9ab125fb54178ad91052131ec328606b7b2822ffff669a69768c7a16b9",
+  "job": {
+    "model": "mbert",
+    "repo_id": "google-bert/bert-base-multilingual-cased",
+    "revision": "3f076fdb1ab68d5b2880cb87a0886f315b8146f8",
+    "seed": 2025,
+    "fraction": 0.25,
+    "train_rows": 6618,
+    "epochs": 3,
+    "micro_batch": 2,
+    "gradient_accumulation": 8,
+    "effective_batch_size": 16,
+    "batches_per_epoch": 3309,
+    "optimizer_updates_per_epoch": 414,
+    "total_optimizer_updates": 1242,
+    "warmup_updates": 125,
+    "example_exposures": 19854,
+    "max_sequence_length": 128,
+    "parameter_count": 177861130
+  },
+  "metrics_sha256": "af0afc9661c3ef195d75691221a2896ba9de9344625575ecb121e3c7e1ec639e",
+  "selected_epoch": 3,
+  "selected_validation_macro_f1": 0.8637641409915325,
+  "checkpoint_directory": "/kaggle/working/shc_jobs_2025/mbert_seed2025_budget025/best_model",
+  "checkpoint_sha256": "7c1ab7b7359a3b4000c5c5035ae96f90c8d6593121a676140befa22555b7435f"
+}

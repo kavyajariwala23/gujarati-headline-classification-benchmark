@@ -1,0 +1,123 @@
+{
+  "source_license": "Author repository README: CC BY-NC-SA 4.0; research purposes",
+  "published_gujarati_shc_counts": {
+    "train": 26472,
+    "validation": 3417,
+    "test": 3347
+  },
+  "splits": {
+    "train": {
+      "path": "<local path redacted>",
+      "sha256": "72066eae2578d8c8dd62e138a4930f11222eb283f1f9c8b1fd6803ff79b96d67",
+      "rows": 26472,
+      "columns": [
+        "text",
+        "labels"
+      ],
+      "missing_text": 0,
+      "missing_label": 0,
+      "empty_normalized_text": 0,
+      "rows_in_duplicate_text_groups": 72,
+      "same_text_multiple_labels": 1,
+      "label_counts": {
+        "Astro": 2299,
+        "Auto": 849,
+        "Business": 2957,
+        "Crime": 1240,
+        "Entertainment": 2965,
+        "International": 4065,
+        "Nation": 2914,
+        "Sports": 2372,
+        "State": 4184,
+        "Technology": 2627
+      },
+      "headline_char_length_quantiles": {
+        "0.5": 87.0,
+        "0.9": 110.0,
+        "0.95": 117.0,
+        "0.99": 130.0
+      }
+    },
+    "validation": {
+      "path": "<local path redacted>",
+      "sha256": "80fdea8ed8aee39ce494af47f80ac30ac2a6297e3ac08e342a1660ad42300a91",
+      "rows": 3417,
+      "columns": [
+        "text",
+        "labels"
+      ],
+      "missing_text": 1,
+      "missing_label": 1,
+      "empty_normalized_text": 1,
+      "rows_in_duplicate_text_groups": 4,
+      "same_text_multiple_labels": 1,
+      "label_counts": {
+        "Astro": 280,
+        "Auto": 111,
+        "Business": 393,
+        "Crime": 162,
+        "Entertainment": 378,
+        "International": 498,
+        "Nation": 394,
+        "Sports": 348,
+        "State": 543,
+        "Technology": 309,
+        "<NA>": 1
+      },
+      "headline_char_length_quantiles": {
+        "0.5": 88.0,
+        "0.9": 110.0,
+        "0.95": 117.0,
+        "0.99": 130.0
+      }
+    },
+    "test": {
+      "path": "<local path redacted>",
+      "sha256": "ae791ee8006048dee3fb2fd0385c2ed96159ee20a5c5cb3e573683c32b14c38b",
+      "rows": 3347,
+      "columns": [
+        "text",
+        "labels"
+      ],
+      "missing_text": 1,
+      "missing_label": 1,
+      "empty_normalized_text": 1,
+      "rows_in_duplicate_text_groups": 2,
+      "same_text_multiple_labels": 1,
+      "label_counts": {
+        "Astro": 309,
+        "Auto": 113,
+        "Business": 363,
+        "Crime": 166,
+        "Entertainment": 349,
+        "International": 518,
+        "Nation": 374,
+        "Sports": 345,
+        "State": 508,
+        "Technology": 301,
+        "<NA>": 1
+      },
+      "headline_char_length_quantiles": {
+        "0.5": 87.0,
+        "0.9": 111.0,
+        "0.95": 118.0,
+        "0.99": 130.0
+      }
+    }
+  },
+  "cross_split_overlap": {
+    "train__validation": 211,
+    "train__test": 198,
+    "validation__test": 33
+  },
+  "issues": [
+    "train has identical normalized text with conflicting labels",
+    "validation has identical normalized text with conflicting labels",
+    "test has identical normalized text with conflicting labels",
+    "train/validation have 211 exact normalized headline overlaps",
+    "train/test have 198 exact normalized headline overlaps",
+    "validation/test have 33 exact normalized headline overlaps",
+    "Label sets differ across splits"
+  ],
+  "status": "review_required"
+}
